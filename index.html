@@ -65,14 +65,6 @@ p{margin:4px 0;font-size:.85rem}
 #inventory .inv-close{padding:8px 12px;border:0;border-radius:8px;background:#d0a34b;color:#17202a;font-weight:700}#inventory .inv-category{margin-top:12px;padding:10px;border:1px solid #ffffff24;border-radius:9px;background:#ffffff08}#inventory .inv-category p{color:#d3dce4;margin:4px 0;font-size:.78rem;white-space:normal}#inventory .inv-category h3{margin:0 0 4px}#inventory .inv-empty{display:block;color:#9eabb7;margin-top:6px}#inventory .inv-stack-list{margin:5px 0 0;padding-left:18px;font-size:.82rem}
 [data-act=scope]{left:16px;bottom:398px}@media (orientation:landscape){[data-act=scope]{left:268px;bottom:120px}}
 </style>
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-  }
-}
-</script>
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -95,7 +87,7 @@ p{margin:4px 0;font-size:.85rem}
 <label>Button size<input id="size" type="range" min="48" max="130"></label>
 <label>Look sensitivity<input id="look" type="range" min=".4" max="2.5" step=".1"></label>
 <label>Fire stick turn speed<input id="turn" type="range" min="1" max="5" step=".2"></label>
-<label><input id="assist" type="checkbox" style="width:auto"> Aim assist</label><br><label>Aura colour <select id="colour"><option value="red">Red: power</option><option value="blue">Blue: lasts longer</option><option value="white">White: balanced</option></select></label><br><button id="reset">Reset layout</button> <button id="done">Done</button> <button id="quit">Quit to menu</button></div>
+<label><input id="assist" type="checkbox" style="width:auto"> Aim assist</label><br><label>Aura colour <select id="colour"><option value="red">Red: power</option><option value="blue">Blue: lasts longer</option><option value="white">White: balanced</option><option value="gold">Gold: Super Saiyan look</option></select></label><br><button id="reset">Reset layout</button> <button id="done">Done</button> <button id="quit">Quit to menu</button></div>
 <div id="menu"><h2>Tabletop Troopers</h2><p style="margin:0">Playing as Veyzereth</p><p id="result"></p>
 <label>Mode <select id="mode"><option value="survival">Survival</option><option value="free">Free roam practice</option></select></label>
 <label>Enemies <select id="level"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label>
@@ -120,7 +112,7 @@ p{margin:4px 0;font-size:.85rem}
 <script src="modes.js"></script>
 <script src="martial.js"></script>
 <script src="hero.js"></script>
-<script src="character-integration.js"></script>
+<script src="aura.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
