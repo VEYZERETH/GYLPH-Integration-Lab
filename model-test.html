@@ -14,19 +14,21 @@ const $ = id => document.getElementById(id), canvas = $('c'), gl = canvas.getCon
 const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
   if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s)); return s; };
 async function start() {
+  if (!gl) throw Error('WebGL is unavailable on this browser');
   const res = await fetch('GYLPH_Master_Character_v6.glb');
   if (!res.ok) throw Error('Model file not found (' + res.status + ')');
   const model = loadGLB(await res.arrayBuffer());
   const prog = gl.createProgram();
-  gl.attachShader(prog, shader(gl.VERTEX_SHADER, `attribute vec3 p,n; attribute vec2 uv; attribute vec4 ji,w;
-    uniform mat4 vp; uniform mat4 bone[${model.bones}]; uniform mediump float skin; varying vec2 t; varying float l;
+  gl.attachShader(prog, shader(gl.VERTEX_SHADER, `precision mediump float;
+    attribute vec3 p,n; attribute vec2 uv; attribute vec4 ji,w;
+    uniform mat4 vp; uniform mat4 bone[${model.bones}]; uniform float skin; varying vec2 t; varying float l;
     void main(){ mat4 m=bone[int(ji.x)]*w.x+bone[int(ji.y)]*w.y+bone[int(ji.z)]*w.z+bone[int(ji.w)]*w.w;
       vec4 q=skin>.5?m*vec4(p,1.):vec4(p,1.); vec3 nn=skin>.5?normalize(mat3(m)*n):n;
       t=uv; l=.6+.5*max(dot(nn,normalize(vec3(.4,.8,.5))),0.); gl_Position=vp*q; }`));
-  gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, `precision mediump float; uniform sampler2D tex; uniform mediump float skin; varying vec2 t; varying float l;
+  gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, `precision mediump float; uniform sampler2D tex; uniform float skin; varying vec2 t; varying float l;
     void main(){ gl_FragColor=skin>.5?vec4(texture2D(tex,t).rgb*l,1.):vec4(.8,.85,.9,1.); }`));
   gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw Error('This phone cannot skin the model: ' + gl.getProgramInfoLog(prog));
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw Error('Skinning shader link failed: ' + gl.getProgramInfoLog(prog));
   gl.useProgram(prog); gl.enable(gl.DEPTH_TEST);
   const wide = gl.getExtension('OES_element_index_uint');
   const buffer = (data, target = gl.ARRAY_BUFFER) => { const b = gl.createBuffer(); gl.bindBuffer(target, b); gl.bufferData(target, data, gl.STATIC_DRAW); return b; };
@@ -40,7 +42,7 @@ async function start() {
     for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     const uint = pr.index instanceof Uint32Array;
-    if (uint && !wide) throw Error('This phone cannot draw a model this large');
+    if (uint && !wide) throw Error('This phone cannot draw a model this large (32-bit index extension unavailable)');
     parts.push({tex, uint, count: pr.index.length, index: buffer(pr.index, gl.ELEMENT_ARRAY_BUFFER),
       attrs: names.map(([a,key,size]) => ({loc: gl.getAttribLocation(prog, a), size, buf: buffer(pr[key])}))});
   }
