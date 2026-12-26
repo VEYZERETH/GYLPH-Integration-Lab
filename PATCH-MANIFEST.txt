@@ -1,0 +1,20 @@
+GYLPH INTEGRATION LAB — PATCH MANIFEST v0.21.0
+
+BASE SOURCE
+Repository: VEYZERETH/GYLPH-Integration-Lab
+Base deployment source: GitHub Pages Actions artifact from commit
+04372b3847a93b59388b527cb3aec4041ef6e5b4
+Artifact created: 2026-12-26 17:03:49 UTC
+
+REPLACEMENT FILES (all in repository root)
+1. inventory.js — adds persistent back equipment slot, version-2 save migration, Jetpack acquisition/equip helpers.
+2. logic.js — separates Aura flight routing from Jetpack fuel usage; adds Hover/Cruise/Burst state, preserves existing leap hook.
+3. input.js — detects double-tap on the existing Fly control to initiate Burst.
+4. character.js — adds five additive flight-pose definitions and preserves pose layering during existing upper-body actions.
+5. glb.js — applies additive local joint rotations through the existing GLB pose/blend pipeline.
+6. game.js — adds Jetpack pickup, inventory equip/unequip UI, back-mounted procedural Jetpack mesh/exhaust, flight-source routing, and removes the old Aura fuel-refill workaround.
+7. sw.js — bumps the service-worker cache version to 0.21.0.
+
+NO OTHER PROJECT FILES ARE REQUIRED FOR THIS PATCH.
+The existing GYLPH_Master_Character_v6.glb is used as-is and is not included.
+The original tabletop-troopers repository is not modified.

@@ -52,7 +52,21 @@
       }
     });
     kit = {health: solidMesh(m => { m.box(0,0,0, 1,.7,1, [1,1,1]); m.box(0,.7,0, .7,.06,.22, [.9,.15,.15]); m.box(0,.7,0, .22,.07,.7, [.9,.15,.15]); }),
-      fuel: solidMesh(m => { m.box(0,0,0, .8,1,.5, [.95,.5,.1]); m.box(0,1,0, .3,.2,.3, [.2,.2,.2]); })};
+      fuel: solidMesh(m => { m.box(0,0,0, .8,1,.5, [.95,.5,.1]); m.box(0,1,0, .3,.2,.3, [.2,.2,.2]); }),
+      jetpack: solidMesh(m => {
+        const shell=[.12,.16,.21], edge=[.70,.55,.29], metal=[.38,.45,.52], nozzle=[.18,.22,.27];
+        // Geometry is centred on the UpperChest bone so the pack sits down the back,
+        // rather than rising into the neck when attached to the rig.
+        m.box(0,-.34,0,.48,.68,.22,shell);
+        m.box(0,-.27,.119,.34,.48,.035,metal);
+        m.box(-.205,-.29,.015,.12,.55,.25,edge); m.box(.205,-.29,.015,.12,.55,.25,edge);
+        m.box(0,.17,.02,.28,.11,.24,edge);
+        m.box(-.14,-.51,.015,.13,.13,.17,nozzle); m.box(.14,-.51,.015,.13,.13,.17,nozzle);
+      }),
+      jetpackFlame: solidMesh(m => {
+        const fire=[1,.48,.08], core=[1,.86,.35];
+        m.cone(0,-.18,0,.075,.36,fire,.008,8); m.cone(0,-.13,-.015,.035,.25,core,.004,8);
+      })};
     box = solidMesh(m => m.box(0,0,0, 1.3,1.3,1.3, [.85,.65,.35]));
     barrel = solidMesh(m => m.cone(0,0,0, .6,1.4, [.8,.2,.15], .6, 8));
     nadeMesh = solidMesh(m => m.box(0,-.15,0, .35,.4,.35, [.2,.35,.15]));
@@ -431,7 +445,24 @@
       const h=document.createElement('h3');h.textContent=title;section.appendChild(h);
       const items=inventory.listItems(category);
       const p=document.createElement('p');p.textContent=items.length?items.map(x=>x.name).join(' · '):'Helmets, chest armour, gloves, boots, accessories, quest objects, keys and relics will appear here as they are acquired.';
-      section.appendChild(p);panel.appendChild(section);
+      section.appendChild(p);
+      if(category==='equipment') {
+        const backItems=items.filter(x=>x.slot==='back');
+        const current=inventory.state.worn.back;
+        const worn=backItems.find(x=>x.id===current);
+        const status=document.createElement('small');status.className='inv-empty';
+        status.textContent='Back slot: '+(worn?worn.name:'empty');section.appendChild(status);
+        if(worn) {
+          const b=document.createElement('button');b.className='inv-item equipped';b.textContent='Unequip '+worn.name;
+          b.onclick=()=>{inventory.unequipWearable('back');renderInventory();};section.appendChild(b);
+        }
+        for(const item of backItems) if(item.id!==current) {
+          const b=document.createElement('button');b.className='inv-item';b.innerHTML='<strong></strong><small>Equip to back</small>';
+          b.querySelector('strong').textContent=item.name;
+          b.onclick=()=>{const result=inventory.equipWearable(item.id,'back');if(result.ok)renderInventory();};section.appendChild(b);
+        }
+      }
+      panel.appendChild(section);
     }
     const close = panel.querySelector('#inventoryClose');
     if (close) close.onclick = () => { panel.hidden = true; };
@@ -488,7 +519,7 @@
     const f = fighter; clock += dt;
     if (input.aura) { const was = f.aura; cycleAura(f, p.health); play('reload');
       if (f.aura === 2 && was !== 2) { play('launcher'); area(8, -1, 5, 2); } }
-    tickFighter(f, dt, colour, f.aura && input.jet);
+    tickFighter(f, dt, colour, !!(p.flying && p.flightSource==='aura'));
     if (!arms.tiger || ride) { f.feral = f.charging = false; f.charge = 0; }
     else {
       if (input.fire && !f.feral && !f.charge && !f.charging) { const s = strike(f); if (s) { play('melee');
@@ -554,6 +585,8 @@
     match = newMatch(mode, level, minutes); near = near || makeGrid(world.solids);
     props = makeProps(world.solids); nades = []; booms = []; stock = 3; kick = 0;
     Object.assign(p, newPlayer()); Object.assign(arms, newArms()); applyEquippedLoadout(); pickups = []; pose = null; fighter = newFighter(); rides = makeRides(world.solids); ride = null;
+    input.jet=false; input.flightBurst=0; input.jetTapAt=0;
+    if (!inventory.hasItem(GYLPH_JETPACK_ITEM.id)) pickups.push({x:p.x+4.5,y:p.y,z:p.z,type:'jetpack'});
     Object.assign(defenseState,{blockHeld:false,blocking:false,perfectBlockTimer:0,parryTimer:0,parryCooldown:0,parryRecovery:0,guardHits:0,guardBreak:0,guardDelay:0,guardRegen:0});
     Object.assign(meleeAction,{active:false,move:0,elapsed:0,duration:0,impactAt:0,hitDone:false}); greatSwordBag=[];
     targets.length = 0;
@@ -580,16 +613,26 @@
       match.wait = 0; const fresh = spawnEnemy(match.level, p, near);
       fresh.rocket = match.level !== 'easy' && Math.random() < .25; targets.push(fresh);
     }
-    for (let i = pickups.length-1; i >= 0; i--) {
-      const k = pickups[i];
-      if (Math.hypot(k.x-p.x, k.z-p.z) < 1.8 && Math.abs(k.y-p.y) < 2) {
-        if (k.type === 'health') p.health = Math.min(100, p.health+35); else p.fuel = 100;
-        play('reload'); pickups.splice(i,1);
+  };
+  const collectPickups = () => {
+    for (let i=pickups.length-1;i>=0;i--) {
+      const k=pickups[i];
+      if (Math.hypot(k.x-p.x,k.z-p.z)>=1.8 || Math.abs(k.y-p.y)>=2) continue;
+      if (k.type==='health') p.health=Math.min(100,p.health+35);
+      else if (k.type==='fuel') p.fuel=100;
+      else if (k.type==='jetpack') {
+        const result=inventory.acquireItem('equipment',GYLPH_JETPACK_ITEM,'loot');
+        if (result.ok) note([p.x,p.y+2,p.z],'JETPACK ACQUIRED · EQUIP IN INVENTORY');
+        else note([p.x,p.y+2,p.z],result.reason==='already-owned'?'JETPACK ALREADY OWNED':'JETPACK NOT ACQUIRED');
       }
+      play('reload'); pickups.splice(i,1);
     }
   };
   const drawFoes = () => {
-    for (const k of pickups) renderer.mesh(kit[k.type], at(k.x,k.y+.2,k.z,0,performance.now()/600));
+    for (const k of pickups) {
+      if (k.type==='jetpack') { const pack=at(k.x,k.y+.48,k.z,0,performance.now()/1200,.72); renderer.glow(kit.jetpack,pack,.42,.045,[1,.65,.22,.55]); }
+      else renderer.mesh(kit[k.type], at(k.x,k.y+.2,k.z,0,performance.now()/600));
+    }
     if (!survival()) return;
     for (const e of targets) {
       if (Math.hypot(e.x-p.x, e.z-p.z) > 130) continue;
@@ -618,13 +661,21 @@
     hipYaw += ((speed > 1.5 && p.grounded ? Math.max(-1, Math.min(1, way)) : 0) - hipYaw)*(1-Math.exp(-10*dt));
     const great = arms.knife && W.look === 'great', weapon = arms.tiger ? 'fist' : great ? 'great' : arms.knife ? 'blade' : 'gun';
     skin.update({seated:riding, roll:p.roll||0, slide:p.slide, grounded:p.grounded, crouched:p.crouched, speed, landed, pitch, weapon,
-      fours: !!(fighter.feral || fighter.charge || fighter.charging), block:defenseState.blocking, parry:defenseState.parryTimer > 0,
+      fours: !!(fighter.feral || fighter.charge || fighter.charging), flightMode:p.flightMode, block:defenseState.blocking, parry:defenseState.parryTimer > 0,
       great: meleeAction.active ? meleeAction.move : null, strike: arms.tiger && fighter.anim ? fighter.step : null,
       progress: meleeAction.active ? meleeAction.elapsed/meleeAction.duration : 1-fighter.anim/.32,
       swing: arms.swing*W.rate, reload: !arms.knife && arms.reload ? 1-arms.reload/W.reload : 0}, dt);
     // legs turn towards the way you move when not attacking
     const turnLegs = speed > 1.5 && !meleeAction.active && weapon !== 'gun' ? hipYaw : 0;
     skin.place(p, bodyYaw + turnLegs + (fighter.spin ? fighter.spin*Math.PI*4 : 0));
+    if (inventory.isJetpackEquipped()) {
+      const pack=M.mul(skin.bone('UpperChest'),at(-.12,-.25,.34));
+      renderer.mesh(kit.jetpack,pack);
+      if (p.flightMode==='jetpack') for(const side of [-1,1]) {
+        const nozzle=M.mul(pack,at(side*.145,-.52,.01,Math.PI));
+        renderer.glow(kit.jetpackFlame,nozzle,.92,.035,[1,.5,.12,1]);
+      }
+    }
     if (fighter.rage > 0) { const beat = .5+.5*Math.sin(clock*14);
       skin.draw(.3, .085+.025*beat, [1,.08,.04,1]); skin.draw(.7, .04, [1,.3,.15,1]); skin.draw(1, 0, [1,.12,.08,.22+.1*beat]); }
     else skin.draw();
@@ -688,7 +739,11 @@
     p.yaw -= input.aimX*SETTINGS.turn*dt; p.pitch = limit(p.pitch - input.aimY*SETTINGS.turn*.6*dt);
     const ox = p.x, oz = p.z;
     p.mult = (arms.tiger ? 1.15 : (arms.knife ? BLADES[arms.blade] : GUNS[arms.i]).speed) * moveBoost(fighter);
-    if (fighter.aura && input.jet) p.fuel = 100; if (input.use && !paused) useRide();
+    input.flightSource = fighter.aura ? 'aura' : inventory.isJetpackEquipped() ? 'jetpack' : 'none';
+    input.flightEnergy = fighter.energy;
+    const flyButton=document.querySelector('[data-act=jet]');
+    if(flyButton) { set(flyButton,'textContent',fighter.aura?'Aura Fly':inventory.isJetpackEquipped()?'Jetpack':'Fly'); flyButton.title=fighter.aura?'Hold to fly with Aura; double-tap for Burst.':inventory.isJetpackEquipped()?'Hold to fly with the equipped Jetpack; fuel is separate from Aura energy.':'Activate Aura or collect and equip a Jetpack to fly.'; }
+    if (input.use && !paused) useRide();
     input.use = false;
     if (input.scope && $('inventory').hidden) scoped = !scoped;
     input.scope = false;
@@ -697,13 +752,14 @@
     if (dt && !steering) assist(dt, input.third ? 1.2 : 0);
     if (ride) {
       drive(ride, input, dt, world.solids);
-      p.x = ride.x; p.y = ride.y; p.z = ride.z; p.yaw = ride.yaw; p.vy = 0; p.grounded = true; p.running = p.flying = false;
+      p.x = ride.x; p.y = ride.y; p.z = ride.z; p.yaw = ride.yaw; p.vy = 0; p.grounded = true; p.running = p.flying = false; p.flightMode='none'; p.flightSource='none';
       input.nade = input.melee = input.swap = input.reload = false;
       if ((ride.cool -= dt) <= 0 && input.fire && ride.type === 'tank' && !paused) {
         const d = [-Math.sin(ride.yaw), .02, -Math.cos(ride.yaw)];
         explode(castRay([p.x-Math.sin(p.yaw)*5, p.y+1.9, p.z-Math.cos(p.yaw)*5], d, 90, world.solids, targets).point); ride.cool = 2;
       }
     } else stepPlayer(p, input, dt, world.solids);
+    collectPickups();
     if (rolling && p.slide > 0) p.roll = .5;
     rolling = false;
     if (p.grounded && !grounded && !ride) landed = .25;
@@ -812,7 +868,7 @@
     if(combatStatus){combatStatus.hidden=!(fighter&&fighter.rage>0);combatStatus.textContent=(fighter&&fighter.rage>0)?'PRIMAL RAGE · PREDATOR MOMENTUM':'';}
     frames++;
     if (now-since > 500) {
-      info.textContent = areaAt(p.x,p.z) + ', ' + Math.round(frames*1000/(now-since)) + ' fps, v0.20.0' + (skinNote ? ', ' + skinNote : '') + (ride ? ', vehicle ' + Math.ceil(ride.hp) + '%' : '') + ', grenades ' + stock + (survival() ? '  |  ' + clockText(match.left) + '  |  Kills ' + match.kills : '');
+      info.textContent = areaAt(p.x,p.z) + ', ' + Math.round(frames*1000/(now-since)) + ' fps, v0.21.0' + (skinNote ? ', ' + skinNote : '') + (ride ? ', vehicle ' + Math.ceil(ride.hp) + '%' : '') + ', grenades ' + stock + (survival() ? '  |  ' + clockText(match.left) + '  |  Kills ' + match.kills : '');
       frames = 0; since = now;
     }
     requestAnimationFrame(loop);

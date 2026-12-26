@@ -3,6 +3,44 @@
 const MODEL_FILE = 'GYLPH_Master_Character_v6.glb', MODEL_SCALE = 1.35;
 const GS_CLIPS = ['GS Overhead hack','GS Horizontal cleave','GS Reverse cleave','GS Rising slash','GS Heavy finisher'];
 const FIST_CLIPS = ['Jab','Cross punch 13','Hook punch','Jump kick','Jump spin kick'];
+// Five distinct flight silhouettes. Joint offsets are additive over the real GLB clips.
+const FLIGHT_POSES = {
+  'aura-hover': {
+    Chest:[-.035,0,0], UpperChest:[-.035,0,0],
+    LeftUpperArm:[0,0,-.24], RightUpperArm:[0,0,.24],
+    LeftLowerArm:[-.08,0,-.08], RightLowerArm:[-.08,0,.08],
+    LeftUpperLeg:[.10,0,0], RightUpperLeg:[.10,0,0],
+    LeftLowerLeg:[-.16,0,0], RightLowerLeg:[-.16,0,0]
+  },
+  'aura-cruise': {
+    Spine:[-.10,0,0], Chest:[-.22,0,0], UpperChest:[-.16,0,0],
+    LeftUpperArm:[.08,0,-.38], RightUpperArm:[.08,0,.38],
+    LeftLowerArm:[-.12,0,-.12], RightLowerArm:[-.12,0,.12],
+    LeftUpperLeg:[-.10,0,0], RightUpperLeg:[-.10,0,0],
+    LeftLowerLeg:[-.06,0,0], RightLowerLeg:[-.06,0,0]
+  },
+  'aura-burst': {
+    Spine:[-.18,0,0], Chest:[-.34,0,0], UpperChest:[-.22,0,0],
+    LeftUpperArm:[.18,0,-.52], RightUpperArm:[.18,0,.52],
+    LeftLowerArm:[-.18,0,-.10], RightLowerArm:[-.18,0,.10],
+    LeftUpperLeg:[-.18,0,0], RightUpperLeg:[-.18,0,0],
+    LeftLowerLeg:[.16,0,0], RightLowerLeg:[.16,0,0]
+  },
+  jetpack: {
+    Spine:[-.045,0,0], Chest:[-.08,0,0], UpperChest:[-.045,0,0],
+    LeftUpperArm:[-.04,0,-.22], RightUpperArm:[-.04,0,.22],
+    LeftLowerArm:[-.24,0,-.08], RightLowerArm:[-.24,0,.08],
+    LeftUpperLeg:[.12,0,0], RightUpperLeg:[.12,0,0],
+    LeftLowerLeg:[-.20,0,0], RightLowerLeg:[-.20,0,0]
+  },
+  elemental: {
+    Spine:[-.08,0,0], Chest:[-.12,0,0], UpperChest:[-.08,0,0],
+    LeftUpperArm:[-.18,0,-.48], RightUpperArm:[-.18,0,.48],
+    LeftLowerArm:[-.10,0,-.18], RightLowerArm:[-.10,0,.18],
+    LeftUpperLeg:[.06,0,0], RightUpperLeg:[.06,0,0],
+    LeftLowerLeg:[-.12,0,0], RightLowerLeg:[-.12,0,0]
+  }
+};
 // s = what the player is doing. Returns the clip for the legs/body, and one for the upper body.
 // "at" (0..1) ties a clip to a game timer; "rate" plays it in a loop.
 function pickClip(s) {
@@ -10,22 +48,24 @@ function pickClip(s) {
   if (s.seated) return {body:c('Seated')};
   if (s.roll > 0) return {body:c('Forward roll', {at:1-s.roll/.5})};
   if (s.slide > 0) return {body:c('Slide in', {at:Math.min(1, (.7-s.slide)/.35)})};
-  let body = !s.grounded ? c('Jump takeoff', {at:.55})
+  const flight = FLIGHT_POSES[s.flightMode] ? s.flightMode : null;
+  let body = flight ? c('Idle') : !s.grounded ? c('Jump takeoff', {at:.55})
     : s.speed > 4 && !s.crouched ? c('Sprint', {rate:Math.max(.7, Math.min(1.8, s.speed/8))})
     : s.speed > .5 ? c(s.crouched ? 'Crouch walk' : 'Walk', {rate:Math.max(.6, s.speed/2.5)})
     : s.crouched || s.fours ? c('Crouch') : s.landed > 0 ? c('Jump landing', {at:1-s.landed/.25}) : c('Idle');
   const still = s.grounded && s.speed <= .5 && !s.crouched;
-  const whole = x => still ? {body:x} : {body, upper:x};
+  const base = {body, ...(flight ? {flight} : {})};
+  const whole = x => still ? {body:x, ...(flight ? {flight} : {})} : {...base, upper:x};
   if (s.parry) return whole(c(s.weapon === 'great' ? 'GS Parry' : 'Block', {at:.4}));
   if (s.block) return whole(c(s.weapon === 'great' ? 'GS Block' : 'Block', {at:.5}));
   if (s.great !== null) return whole(c(GS_CLIPS[s.great], {at:s.progress}));
   if (s.strike !== null) return whole(c(FIST_CLIPS[s.strike], {at:s.progress}));
   if (s.swing > 0) return whole(c('Sword slash', {at:1-s.swing}));
-  if (s.weapon === 'great') return still ? {body:c('GS Guard low')} : {body};
-  if (s.weapon === 'fist') return still ? {body:c('Fists up')} : {body};
-  if (s.weapon === 'gun') return {body, upper:s.reload > 0 ? c('Pistol reload', {at:s.reload})
+  if (s.weapon === 'great') return still ? {...base, body:c('GS Guard low')} : base;
+  if (s.weapon === 'fist') return still ? {...base, body:c('Fists up')} : base;
+  if (s.weapon === 'gun') return {...base, upper:s.reload > 0 ? c('Pistol reload', {at:s.reload})
     : c(s.pitch > .35 ? 'Pistol aim up' : s.pitch < -.35 ? 'Pistol aim down' : 'Pistol aim')};
-  return {body};
+  return base;
 }
 class SkinnedHero {
   static async load(renderer) {
@@ -73,7 +113,7 @@ class SkinnedHero {
   }
   // advance the animation; changes of clip are blended over a short time
   update(state, dt) {
-    const want = pickClip(state), key = want.body.name + '|' + (want.upper ? want.upper.name : '');
+    const want = pickClip(state), key = want.body.name + '|' + (want.upper ? want.upper.name : '') + '|' + (want.flight || '');
     if (!this.now || key !== this.key) { this.prev = this.now && {...this.now, time:this.time}; this.fade = this.prev ? 0 : 1; this.key = key; this.time = 0; }
     this.now = want; this.time += dt; this.fade = Math.min(1, this.fade + dt/.14);
     const layer = (x, time) => { const clip = this.clips[x.name], len = this.model.length(clip);
@@ -81,7 +121,8 @@ class SkinnedHero {
     const body = layer(want.body, this.time);
     this.joints = this.model.pose(body.clip, body.time, true, {
       upper: want.upper && layer(want.upper, this.time),
-      from: this.fade < 1 && {...layer(this.prev.body, this.prev.time), upper: this.prev.upper && layer(this.prev.upper, this.prev.time), w:this.fade}});
+      adjustments: want.flight ? FLIGHT_POSES[want.flight] : null,
+      from: this.fade < 1 && {...layer(this.prev.body, this.prev.time), upper: this.prev.upper && layer(this.prev.upper, this.prev.time), adjustments: this.prev.flight ? FLIGHT_POSES[this.prev.flight] : null, w:this.fade}});
   }
   place(p, yaw) {
     const k = MODEL_SCALE;

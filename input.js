@@ -1,6 +1,6 @@
 'use strict';
 function makeInput(layer) {
-  const state = {mx:0, mz:0, jump:false, jet:false, crouch:false, slide:false, free:false, fire:false, aimX:0, aimY:0, reload:false, swap:false, melee:false, lookX:0, lookY:0, third:true, held:{}, view:0, use:false};
+  const state = {mx:0, mz:0, jump:false, jet:false, flightBurst:0, jetTapAt:0, crouch:false, slide:false, free:false, fire:false, aimX:0, aimY:0, reload:false, swap:false, melee:false, lookX:0, lookY:0, third:true, held:{}, view:0, use:false};
   const active = new Map(), stick = document.getElementById('stick'), knob = stick.firstElementChild;
   const down = e => {
     e.preventDefault();
@@ -8,6 +8,11 @@ function makeInput(layer) {
     const el = e.currentTarget, act = el.dataset.act;
     const move = !act && e.clientX < innerWidth*.45 && ![...active.values()].some(t => t.move);
     el.setPointerCapture(e.pointerId); if (act) state.held[act] = true;
+    if (act === 'jet') {
+      const now = performance.now();
+      if (state.jetTapAt && now - state.jetTapAt <= 320) state.flightBurst = .7;
+      state.jetTapAt = now;
+    }
     active.set(e.pointerId, {x:e.clientX, y:e.clientY, ox:e.clientX, oy:e.clientY, act, move});
     if (['jump','jet','slide','free','fire','reload','swap','melee','nade','use','scope','aura','roll','s0','s1','s2','s3','s4','s5'].includes(act)) state[act] = true;
     if (act === 'crouch') el.classList.toggle('on', state.crouch = !state.crouch);

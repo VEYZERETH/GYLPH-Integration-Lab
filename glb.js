@@ -45,17 +45,31 @@ function loadGLB(buf) {
     return out;
   };
   const UPPER = /Spine|Chest|Neck|Head|Shoulder|UpperArm|LowerArm|Hand/;
+  const names = Object.fromEntries(j.nodes.map((n,i) => [n.name, i]));
   const blank = () => j.nodes.map(n => ({translation:n.translation||[0,0,0], rotation:n.rotation||[0,0,0,1], scale:n.scale||[1,1,1]}));
+  const qmul = (a,b) => [
+    a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],
+    a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],
+    a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],
+    a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]
+  ];
+  const qaxis = (angle, axis) => { const h=angle*.5, s=Math.sin(h); return [axis[0]*s,axis[1]*s,axis[2]*s,Math.cos(h)]; };
+  const qoffset = euler => qmul(qmul(qaxis(euler[0],[1,0,0]),qaxis(euler[1],[0,1,0])),qaxis(euler[2],[0,0,1]));
   const apply = (local, clip, time, only) => {
     for (const tr of tracks(clip)) if (local[tr.node][tr.path] && (!only || only.test(j.nodes[tr.node].name))) local[tr.node][tr.path] = sample(tr, time);
   };
   const build = (x) => { const local = blank(); apply(local, x.clip, x.time);
-    if (x.upper) apply(local, x.upper.clip, x.upper.time, UPPER); return local; };
-  const names = Object.fromEntries(j.nodes.map((n,i) => [n.name, i]));
+    if (x.upper) apply(local, x.upper.clip, x.upper.time, UPPER);
+    if (x.adjustments) for (const [name,euler] of Object.entries(x.adjustments)) {
+      const i=names[name]; if (i===undefined || !Array.isArray(euler) || euler.length!==3) continue;
+      const q=qmul(local[i].rotation,qoffset(euler)), n=Math.hypot(...q)||1;
+      local[i].rotation=q.map(v=>v/n);
+    }
+    return local; };
   let world = [];
-  // joint matrices; options: upper = second clip for the upper body, from = pose to blend out of
-  const pose = (clip, time, inPlace, {upper, from} = {}) => {
-    const local = build({clip, time, upper});
+  // joint matrices; options: upper = second clip, adjustments = additive local joint rotations, from = pose to blend out of
+  const pose = (clip, time, inPlace, {upper, adjustments, from} = {}) => {
+    const local = build({clip, time, upper, adjustments});
     if (from) {
       const old = build(from);
       local.forEach((l,i) => { for (const key of ['translation','rotation','scale']) {

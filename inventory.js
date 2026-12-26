@@ -15,9 +15,14 @@
   const FANG = "Veyzereth's Fang";
   const STACK_CATEGORIES = ['ammo', 'materials', 'consumables', 'tradeGoods', 'products', 'currency'];
   const ITEM_CATEGORIES = ['armour', 'equipment', 'questItems', 'misc'];
+  const JETPACK_ID = 'gylph-jetpack-v1';
+  const JETPACK_ITEM = Object.freeze({
+    id: JETPACK_ID, name: 'Jetpack', slot: 'back', kind: 'flight-equipment',
+    description: 'A wearable flight unit. Uses its own fuel supply.'
+  });
 
   const makeDefaultState = isVeyzereth => ({
-    version: 2,
+    version: 3,
     owned: isVeyzereth ? ['G17', FANG] : ['G17'],
     equipped: { firearm: 'G17', melee: isVeyzereth ? FANG : null },
     bound: isVeyzereth ? [FANG] : [],
@@ -27,7 +32,7 @@
     items: {
       armour: [], equipment: [], questItems: [], misc: []
     },
-    worn: { helmet: null, chest: null, gloves: null, boots: null, accessory: null }
+    worn: { helmet: null, chest: null, gloves: null, boots: null, accessory: null, back: null }
   });
 
   class PlayerInventory {
@@ -51,7 +56,7 @@
         const stacks = parsed.stacks && typeof parsed.stacks === 'object' ? parsed.stacks : {};
         const items = parsed.items && typeof parsed.items === 'object' ? parsed.items : {};
         const migrated = {
-          version: 2,
+          version: 3,
           owned: [...new Set(parsed.owned.filter(n => typeof n === 'string'))],
           equipped: {
             firearm: parsed.equipped?.firearm || 'G17',
@@ -95,7 +100,7 @@
       if (!this.state.worn) this.state.worn = makeDefaultState(this.isVeyzereth).worn;
       for (const k of STACK_CATEGORIES) this.state.stacks[k] = this.cleanStacks(this.state.stacks[k]);
       for (const k of ITEM_CATEGORIES) this.state.items[k] = this.cleanItems(this.state.items[k]);
-      for (const slot of ['helmet','chest','gloves','boots','accessory']) {
+      for (const slot of ['helmet','chest','gloves','boots','accessory','back']) {
         const id=this.state.worn[slot];
         const wornItem=[...this.state.items.armour,...this.state.items.equipment].find(x=>x.id===id);
         if(!wornItem || (wornItem.slot && wornItem.slot!==slot)) this.state.worn[slot]=null;
@@ -170,6 +175,12 @@
       this.save(); return { ok:true, amount:bucket[itemId] || 0 };
     }
     stackEntries(category) { return STACK_CATEGORIES.includes(category) ? Object.entries(this.state.stacks[category]) : []; }
+    hasItem(id) { return ITEM_CATEGORIES.some(category => this.state.items[category].some(item => item.id === id)); }
+    acquireItem(category, item, source) {
+      if (!['purchase','craft','quest','loot','admin'].includes(source)) return { ok:false, reason:'invalid-source' };
+      return this.addItem(category, item);
+    }
+    isJetpackEquipped() { return this.state.worn.back === JETPACK_ID && this.hasItem(JETPACK_ID); }
     addItem(category, item) {
       if (!ITEM_CATEGORIES.includes(category) || !item || typeof item.id !== 'string' || typeof item.name !== 'string') return { ok:false, reason:'invalid-item' };
       if (this.state.items[category].some(x => x.id === item.id)) return { ok:false, reason:'already-owned' };
@@ -184,7 +195,7 @@
     }
     listItems(category) { return ITEM_CATEGORIES.includes(category) ? this.state.items[category].map(x=>({...x})) : []; }
     equipWearable(itemId, slot) {
-      const slots=['helmet','chest','gloves','boots','accessory'];
+      const slots=['helmet','chest','gloves','boots','accessory','back'];
       if(!slots.includes(slot)) return {ok:false,reason:'invalid-slot'};
       const item=[...this.state.items.armour,...this.state.items.equipment].find(x=>x.id===itemId);
       if(!item) return {ok:false,reason:'not-owned'};
@@ -199,4 +210,5 @@
     export() { return JSON.parse(JSON.stringify(this.state)); }
   }
   window.PlayerInventory = PlayerInventory;
+  window.GYLPH_JETPACK_ITEM = JETPACK_ITEM;
 })();

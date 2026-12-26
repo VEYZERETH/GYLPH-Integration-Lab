@@ -1,0 +1,29 @@
+GYLPH INTEGRATION LAB v0.21.0 — AUTOMATED CHECK REPORT
+
+SOURCE CHECK
+All seven replacement JavaScript files passed Node.js syntax checks:
+- inventory.js
+- logic.js
+- input.js
+- character.js
+- glb.js
+- game.js
+- sw.js
+
+AUTOMATED BEHAVIOUR CHECKS — PASS
+- Jetpack acquisition rejects invalid acquisition sources.
+- Jetpack can be acquired as loot, equipped to the back slot, saved, and restored after reload.
+- Existing version-2 inventory data migrates to version 3 while preserving a valid previously equipped helmet and adding an empty back slot.
+- Aura Hover, Cruise, and Burst are selected from flight input state.
+- Aura flight does not burn or refill Jetpack fuel while airborne.
+- Jetpack flight burns the existing player fuel resource; the existing fuel constants are retained.
+- No flight source means no flight.
+- Existing p.leap / Predator Step movement timer still runs through the unchanged movement hook.
+- Double-tapping the existing Fly control within the configured window triggers a Burst that persists after pointer release.
+- All five flight-pose definitions alter the real GLB's 22-joint matrices, produce finite values, and are distinct from one another.
+
+VISUAL QA LIMITATION
+A headless Chromium screenshot attempt was blocked because WebGL/ANGLE could not initialize in this execution environment. Therefore, the Jetpack's final on-character placement, exhaust appearance, and in-motion silhouette have not been visually approved here. Please use the Free Roam checks in README-PHONE-UPLOAD.txt on the actual game page.
+
+SCOPE LIMITATION
+The Elemental Flight pose is a rig-pose hook only. This patch does not implement Guild profiles, Fire/Water/Lightning/Wind flight mechanics, or their individual energy rules. The currently wired profile is Veyzereth.
