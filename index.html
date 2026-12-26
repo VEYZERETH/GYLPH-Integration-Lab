@@ -65,6 +65,14 @@ p{margin:4px 0;font-size:.85rem}
 #inventory .inv-close{padding:8px 12px;border:0;border-radius:8px;background:#d0a34b;color:#17202a;font-weight:700}#inventory .inv-category{margin-top:12px;padding:10px;border:1px solid #ffffff24;border-radius:9px;background:#ffffff08}#inventory .inv-category p{color:#d3dce4;margin:4px 0;font-size:.78rem;white-space:normal}#inventory .inv-category h3{margin:0 0 4px}#inventory .inv-empty{display:block;color:#9eabb7;margin-top:6px}#inventory .inv-stack-list{margin:5px 0 0;padding-left:18px;font-size:.82rem}
 [data-act=scope]{left:16px;bottom:398px}@media (orientation:landscape){[data-act=scope]{left:268px;bottom:120px}}
 </style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -112,6 +120,7 @@ p{margin:4px 0;font-size:.85rem}
 <script src="modes.js"></script>
 <script src="martial.js"></script>
 <script src="hero.js"></script>
+<script src="character-integration.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
