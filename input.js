@@ -10,7 +10,7 @@ function makeInput(layer) {
     el.setPointerCapture(e.pointerId); if (act) state.held[act] = true;
     if (act === 'jet') {
       const now = performance.now();
-      if (state.jetTapAt && now - state.jetTapAt <= 320) state.flightBurst = .7;
+      if (state.jetTapAt && now - state.jetTapAt <= 420) state.flightBurst = .72;
       state.jetTapAt = now;
     }
     active.set(e.pointerId, {x:e.clientX, y:e.clientY, ox:e.clientX, oy:e.clientY, act, move});

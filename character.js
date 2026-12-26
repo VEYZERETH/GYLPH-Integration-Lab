@@ -5,34 +5,59 @@ const GS_CLIPS = ['GS Overhead hack','GS Horizontal cleave','GS Reverse cleave',
 const FIST_CLIPS = ['Jab','Cross punch 13','Hook punch','Jump kick','Jump spin kick'];
 // Five distinct flight silhouettes. Joint offsets are additive over the real GLB clips.
 const FLIGHT_POSES = {
+  // Aura Hover: upright suspension, arms open for balance and knees visibly tucked.
   'aura-hover': {
-    Chest:[-.035,0,0], UpperChest:[-.035,0,0],
-    LeftUpperArm:[0,0,-.24], RightUpperArm:[0,0,.24],
-    LeftLowerArm:[-.08,0,-.08], RightLowerArm:[-.08,0,.08],
-    LeftUpperLeg:[.10,0,0], RightUpperLeg:[.10,0,0],
-    LeftLowerLeg:[-.16,0,0], RightLowerLeg:[-.16,0,0]
+    Spine:[-.035,0,0], Chest:[-.055,0,0], UpperChest:[-.035,0,0],
+    LeftUpperArm:[-.035,0,-.42], RightUpperArm:[-.035,0,.42],
+    LeftLowerArm:[-.17,0,-.08], RightLowerArm:[-.17,0,.08],
+    LeftUpperLeg:[.035,0,0], RightUpperLeg:[.035,0,0],
+    LeftLowerLeg:[-.08,0,0], RightLowerLeg:[-.08,0,0],
+    LeftFoot:[.06,0,0], RightFoot:[.06,0,0]
   },
+  // Aura Cruise: torso and thighs pitch forward, arms sweep back, legs trail behind.
   'aura-cruise': {
-    Spine:[-.10,0,0], Chest:[-.22,0,0], UpperChest:[-.16,0,0],
-    LeftUpperArm:[.08,0,-.38], RightUpperArm:[.08,0,.38],
-    LeftLowerArm:[-.12,0,-.12], RightLowerArm:[-.12,0,.12],
-    LeftUpperLeg:[-.10,0,0], RightUpperLeg:[-.10,0,0],
-    LeftLowerLeg:[-.06,0,0], RightLowerLeg:[-.06,0,0]
+    Spine:[-.28,0,0], Chest:[-.46,0,0], UpperChest:[-.34,0,0],
+    LeftUpperArm:[.16,0,-.34], RightUpperArm:[.16,0,.34],
+    LeftLowerArm:[-.52,0,-.08], RightLowerArm:[-.52,0,.08],
+    LeftUpperLeg:[-.42,0,0], RightUpperLeg:[-.42,0,0],
+    LeftLowerLeg:[.24,0,0], RightLowerLeg:[.24,0,0],
+    LeftFoot:[-.12,0,0], RightFoot:[-.12,0,0]
   },
+  // Aura Burst: tight aerodynamic shape for the forward pressure launch.
   'aura-burst': {
-    Spine:[-.18,0,0], Chest:[-.34,0,0], UpperChest:[-.22,0,0],
-    LeftUpperArm:[.18,0,-.52], RightUpperArm:[.18,0,.52],
-    LeftLowerArm:[-.18,0,-.10], RightLowerArm:[-.18,0,.10],
-    LeftUpperLeg:[-.18,0,0], RightUpperLeg:[-.18,0,0],
-    LeftLowerLeg:[.16,0,0], RightLowerLeg:[.16,0,0]
+    Spine:[-.54,0,0], Chest:[-.72,0,0], UpperChest:[-.52,0,0],
+    LeftUpperArm:[.34,0,-.46], RightUpperArm:[.34,0,.46],
+    LeftLowerArm:[-.70,0,-.10], RightLowerArm:[-.70,0,.10],
+    LeftUpperLeg:[-.62,0,0], RightUpperLeg:[-.62,0,0],
+    LeftLowerLeg:[.42,0,0], RightLowerLeg:[.42,0,0],
+    LeftFoot:[-.22,0,0], RightFoot:[-.22,0,0]
   },
-  jetpack: {
-    Spine:[-.045,0,0], Chest:[-.08,0,0], UpperChest:[-.045,0,0],
-    LeftUpperArm:[-.04,0,-.22], RightUpperArm:[-.04,0,.22],
-    LeftLowerArm:[-.24,0,-.08], RightLowerArm:[-.24,0,.08],
-    LeftUpperLeg:[.12,0,0], RightUpperLeg:[.12,0,0],
-    LeftLowerLeg:[-.20,0,0], RightLowerLeg:[-.20,0,0]
+  // Jetpack Hover: a more compact stabilising pose, driven by the back-mounted unit.
+  'jetpack-hover': {
+    Spine:[-.025,0,0], Chest:[-.04,0,0], UpperChest:[-.02,0,0],
+    LeftUpperArm:[-.02,0,-.34], RightUpperArm:[-.02,0,.34],
+    LeftLowerArm:[-.19,0,-.06], RightLowerArm:[-.19,0,.06],
+    LeftUpperLeg:[.025,0,0], RightUpperLeg:[.025,0,0],
+    LeftLowerLeg:[-.06,0,0], RightLowerLeg:[-.06,0,0],
+    LeftFoot:[.04,0,0], RightFoot:[.04,0,0]
   },
+  'jetpack-cruise': {
+    Spine:[-.22,0,0], Chest:[-.34,0,0], UpperChest:[-.25,0,0],
+    LeftUpperArm:[.12,0,-.28], RightUpperArm:[.12,0,.28],
+    LeftLowerArm:[-.45,0,-.10], RightLowerArm:[-.45,0,.10],
+    LeftUpperLeg:[-.34,0,0], RightUpperLeg:[-.34,0,0],
+    LeftLowerLeg:[.18,0,0], RightLowerLeg:[.18,0,0],
+    LeftFoot:[-.10,0,0], RightFoot:[-.10,0,0]
+  },
+  'jetpack-burst': {
+    Spine:[-.48,0,0], Chest:[-.60,0,0], UpperChest:[-.46,0,0],
+    LeftUpperArm:[.28,0,-.42], RightUpperArm:[.28,0,.42],
+    LeftLowerArm:[-.62,0,-.10], RightLowerArm:[-.62,0,.10],
+    LeftUpperLeg:[-.56,0,0], RightUpperLeg:[-.56,0,0],
+    LeftLowerLeg:[.36,0,0], RightLowerLeg:[.36,0,0],
+    LeftFoot:[-.18,0,0], RightFoot:[-.18,0,0]
+  },
+  // Reserved for the future elemental-ability system. No elemental flight ability is wired into this prototype yet.
   elemental: {
     Spine:[-.08,0,0], Chest:[-.12,0,0], UpperChest:[-.08,0,0],
     LeftUpperArm:[-.18,0,-.48], RightUpperArm:[-.18,0,.48],
@@ -120,11 +145,26 @@ class SkinnedHero {
     this.now = want; this.time += dt; this.fade = Math.min(1, this.fade + dt/.14);
     const layer = (x, time) => { const clip = this.clips[x.name], len = this.model.length(clip);
       return {clip, time: x.at !== undefined ? Math.max(0, Math.min(.999, x.at))*len : (time*x.rate) % len}; };
+    // Hover is not a frozen idle pose: add a very small alternating balance motion.
+    // The feet remain mostly dropped so the silhouette reads as suspended, not seated.
+    const flightPose = (mode, time) => {
+      const base = FLIGHT_POSES[mode];
+      if (!base) return null;
+      if (mode !== 'aura-hover' && mode !== 'jetpack-hover') return base;
+      const out = {...base}, wave = Math.sin(time*2.35), sway = Math.sin(time*1.45);
+      const add = (joint, axis, amount) => {
+        const v = [...(out[joint] || [0,0,0])]; v[axis] += amount; out[joint] = v;
+      };
+      add('Spine',2,wave*.025); add('UpperChest',2,-wave*.018);
+      add('LeftUpperArm',0,sway*.025); add('RightUpperArm',0,-sway*.025);
+      add('LeftUpperLeg',2,wave*.012); add('RightUpperLeg',2,-wave*.012);
+      return out;
+    };
     const body = layer(want.body, this.time);
     this.joints = this.model.pose(body.clip, body.time, true, {
       upper: want.upper && layer(want.upper, this.time),
-      adjustments: want.flight ? FLIGHT_POSES[want.flight] : null,
-      from: this.fade < 1 && {...layer(this.prev.body, this.prev.time), upper: this.prev.upper && layer(this.prev.upper, this.prev.time), adjustments: this.prev.flight ? FLIGHT_POSES[this.prev.flight] : null, w:this.fade}});
+      adjustments: want.flight ? flightPose(want.flight, this.time) : null,
+      from: this.fade < 1 && {...layer(this.prev.body, this.prev.time), upper: this.prev.upper && layer(this.prev.upper, this.prev.time), adjustments: this.prev.flight ? flightPose(this.prev.flight, this.prev.time) : null, w:this.fade}});
   }
   place(p, yaw) {
     const k = MODEL_SCALE;

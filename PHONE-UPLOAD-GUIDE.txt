@@ -1,0 +1,36 @@
+GYLPH v0.22.0 — PHONE UPLOAD GUIDE
+
+This ZIP contains SIX replacement files for the root of:
+VEYZERETH/GYLPH-Integration-Lab
+
+REPLACE ONLY THESE SIX FILES:
+  logic.js
+  character.js
+  game.js
+  index.html
+  input.js
+  sw.js
+
+Do not upload the .txt guide/report files to the game unless you want them in the repository. Do not upload or replace inventory.js, glb.js, or the GLB model; they are intentionally unchanged.
+
+PHONE STEPS
+1. Download and extract this ZIP on your phone.
+2. Open the repository on GitHub and make sure you are on the main branch.
+3. Upload the SIX replacement files above to the repository root (same level as index.html), allowing GitHub to replace the existing files.
+4. Commit the six replacements to main. Suggested message: "Implement Aura and Jetpack flight modes v0.22.0".
+5. Wait until the GitHub Pages deployment for that commit completes successfully.
+6. Fully close the game tab/app, then reopen the published game. The service-worker cache version is bumped to v0.22.0.
+
+JETPACK TEST PATH
+- Start a new match if the Jetpack is not already in your inventory.
+- Look ahead of the starting position for the glowing gold Jetpack beacon. Move toward it until it is collected.
+- Open Inventory. The JETPACK · BACK EQUIPMENT card is at the very top.
+- Tap "Equip Jetpack to Back".
+- The Fly button should now say "Jetpack" and the status should show Jetpack ready.
+- Hold Fly without moving to hover. Use the movement stick to cruise. Double-tap Fly quickly for Burst.
+- If you already own the Jetpack from a previous save, no new pickup spawns; use the top inventory card to equip it. Tapping the inactive Fly control while you own it opens Inventory.
+
+AURA TEST PATH
+- Activate Aura with the Aura button.
+- Hold Fly without movement to hover; steer to cruise; double-tap Fly quickly for Burst.
+- Aura energy is used for Aura. Jetpack fuel is separate.

@@ -1,30 +1,14 @@
-GYLPH CHARACTER RENDER FIX v0.21.1 — TEST REPORT
+GYLPH v0.22.0 — LOCAL VALIDATION REPORT
 
-SOURCE SYNTAX
-PASS: node --check game.js
-PASS: node --check character.js
-PASS: node --check glb.js
-PASS: node --check sw.js
+PASSED
+- JavaScript syntax check: logic.js, character.js, game.js, input.js, sw.js.
+- Flight movement simulation: Aura and Jetpack both enter Hover, hold approximately 2.349 m against a 2.35 m target in the test scenario, transition to Cruise with directional input, and enter Burst on a double-tap event. Neutral-stick Burst moved forward approximately 22 m over the 0.72-second Burst window in the test scenario.
+- Fuel simulation: Jetpack fuel decreases separately during Jetpack flight; the tested two-second flight consumed 40 units from a 100-unit starting supply. Aura flight did not consume Jetpack fuel.
+- GLB pose test against GYLPH_Master_Character_v6.glb: 22 bones, 78 clips; all six flight modes generated 352 finite joint-matrix values (22 x 16) and had distinct resulting pose matrices in the numerical test.
+- Inventory API test: acquire Jetpack, confirm ownership, equip to Back, confirm equipped state, unequip, confirm state reverted.
+- Touch-input simulation: two Jet/Fly taps 300 ms apart triggered the 0.72-second Burst timer.
+- HTML check: all 22 script references resolve against the repository files; the new flightStatus and pickupHint IDs are present and unique; no new duplicate IDs introduced.
+- ZIP integrity: checked separately before delivery.
 
-MODEL INDEX COMPATIBILITY
-PASS: Parsed the actual GYLPH_Master_Character_v6.glb file.
-- 22 joints
-- 78 animation clips
-- 30,053 vertices
-- 149,898 indices
-- Original index accessor type: Uint32
-- Maximum index: 30,052
-- Patched runtime index type: Uint16
-- All index values preserved; maximum remains 30,052.
-
-RIG / ANIMATION REGRESSION CHECKS
-PASS: Core Idle, Walk, Sprint, Jump takeoff, Forward roll, Slide in, and five greatsword clips are present.
-PASS: Aura Hover, Aura Cruise, Aura Burst, Jetpack, and Elemental procedural poses each produce 352 finite joint-matrix values (22 joints × 16 values).
-
-RENDERING BEHAVIOUR
-PASS: Source check confirms third-person GLB and fallback draw paths no longer both depend on the camera-near flag.
-PASS: GLB draw exceptions set the skin to null and leave the fallback rig eligible to render on the next animation frame.
-PASS: First-person mode still suppresses the third-person body.
-
-VISUAL QA LIMITATION
-A real phone/browser WebGL session is not available in this execution environment. The patch passes source syntax, GLB parsing, index-preservation, and pose-data tests, but the final on-device appearance still needs to be confirmed after upload. No claim of visual verification is made.
+NOT TESTED
+- No actual Android/WebGL visual run was available in this environment. The checks above validate source syntax, state transitions, rig matrices, inventory API, and input timing, not the final rendered appearance on the user's phone. The user must confirm the published build visually after upload.

@@ -1,13 +1,14 @@
 'use strict';
 // Movement rules, no graphics, so they can be tested. Tune numbers here.
-const P = {walk:8, sprint:13, crouch:4, fly:16, burst:1.45, jump:10, gravity:28, jet:45, jetMax:12,
-  burn:20, refill:35, slideTime:.7, slideSpeed:22, slideCost:15, drain:20, rest:15, radius:.6, tall:2.4, low:1.5, step:.7, ceiling:60, edge:320};
+const P = {walk:8, sprint:13, crouch:4, fly:16, burst:2.15, burstForward:30, jump:10, gravity:28,
+  burn:20, refill:35, slideTime:.7, slideSpeed:22, slideCost:15, drain:20, rest:15, radius:.6, tall:2.4, low:1.5, step:.7, ceiling:60, edge:320,
+  hoverRise:3.8, hoverResponse:7.5, hoverMax:5.5, climb:7};
 // dry ground as [x0,x1,z0,z1]; everything else is sea
 const LAND = [[-150,150,-150,150],[150,232,-60,60]];
 const onLand = (x,z) => LAND.some(([a,b,c,d]) => x >= a && x <= b && z >= c && z <= d);
 const newPlayer = () => ({x:17,y:0,z:8,vy:0,yaw:0,pitch:0,health:100,stamina:100,fuel:100,
   grounded:true,crouched:false,tired:false,slide:0,leap:0,sx:0,sz:0,flying:false,running:false,
-  flightMode:'none',flightSource:'none'});
+  flightMode:'none',flightSource:'none',flightTargetY:null});
 // the highest solid overlapping the player, so stairs and landings work
 function hit(p, solids, h) {
   const r = P.radius;
@@ -31,37 +32,62 @@ function stepPlayer(p, i, dt, solids) {
   p.slide = Math.max(0, p.slide - dt);
   if (p.slide > 0) p.crouched = true;
   const h = p.crouched ? P.low : P.tall;
-  // Flight is routed by the active ability/equipment. Aura and Jetpack never share fuel.
+  // Flight is routed by the active ability/equipment. Aura energy and Jetpack fuel stay separate.
+  // Hover/cruise actively hold altitude; Burst is a short directional launch, not just faster lifting.
   const wantsFlight = !!i.jet || Number(i.flightBurst) > 0;
   const source = i.flightSource || 'none';
   const hasAuraPower = source === 'aura' && Number(i.flightEnergy) > 0;
   const hasJetpack = source === 'jetpack' && p.fuel > 0;
+  const burst = Number(i.flightBurst) > 0;
+  let nextFlight = 'none';
   if (wantsFlight && hasAuraPower) {
-    p.flightMode = i.flightBurst > 0 ? 'aura-burst' : len > .2 ? 'aura-cruise' : 'aura-hover';
-  } else if (wantsFlight && hasJetpack) p.flightMode = 'jetpack';
-  else p.flightMode = 'none';
-  p.flightSource = p.flightMode.startsWith('aura-') ? 'aura' : p.flightMode === 'jetpack' ? 'jetpack' : 'none';
-  p.flying = p.flightMode !== 'none';
-  if (i.flightBurst > 0) i.flightBurst = Math.max(0, i.flightBurst - dt);
+    nextFlight = burst ? 'aura-burst' : len > .2 ? 'aura-cruise' : 'aura-hover';
+  } else if (wantsFlight && hasJetpack) {
+    nextFlight = burst ? 'jetpack-burst' : len > .2 ? 'jetpack-cruise' : 'jetpack-hover';
+  }
+  const wasFlying = !!p.flying;
+  const oldFlight = p.flightMode || 'none';
+  if (nextFlight !== 'none' && !wasFlying) {
+    // Lift just enough to clear the ground, then hold that height instead of accelerating forever.
+    p.flightTargetY = Math.min(P.ceiling-1.5, p.y + (p.grounded ? 2.35 : .35));
+    if (p.grounded) p.vy = Math.max(p.vy, P.hoverRise);
+  }
+  if (nextFlight.endsWith('-burst') && !oldFlight.endsWith('-burst')) {
+    p.flightTargetY = Math.min(P.ceiling-1.5, Math.max(p.flightTargetY || p.y, p.y+1.0));
+  }
+  if (nextFlight === 'none') p.flightTargetY = null;
+  p.flightMode = nextFlight;
+  p.flightSource = nextFlight.startsWith('aura-') ? 'aura' : nextFlight.startsWith('jetpack-') ? 'jetpack' : 'none';
+  p.flying = nextFlight !== 'none';
+  if (burst) i.flightBurst = Math.max(0, Number(i.flightBurst)-dt);
   p.running = len > .95 && i.mz > 0 && !p.tired && !p.crouched && !p.flying && p.grounded && !p.slide;
   p.stamina = Math.max(0, Math.min(100, p.stamina + (p.running ? -P.drain : P.rest)*dt));
   if (p.stamina <= 0) p.tired = true; else if (p.stamina > 25) p.tired = false;
   if (p.flying) {
-    if (p.flightMode === 'jetpack') p.fuel = Math.max(0, p.fuel - P.burn*dt);
-    p.vy = Math.min(P.jetMax, p.vy + P.jet*dt); p.crouched = false;
+    if (p.flightSource === 'jetpack') p.fuel = Math.max(0, p.fuel - P.burn*dt);
+    p.grounded = false;
+    p.crouched = false;
+    // Hold altitude with a damped controller. Jump raises the target while in flight.
+    if (i.jump) p.flightTargetY = Math.min(P.ceiling-1.5, (p.flightTargetY || p.y) + P.climb*dt);
+    const error = (p.flightTargetY || p.y) - p.y;
+    const desiredVy = Math.max(-P.hoverMax, Math.min(P.hoverMax, error*3.4));
+    p.vy += (desiredVy-p.vy)*Math.min(1, P.hoverResponse*dt);
   } else if (p.grounded) p.fuel = Math.min(100, p.fuel + P.refill*dt);
-  if (i.jump && p.grounded && !p.crouched) p.vy = P.jump;
+  if (i.jump && p.grounded && !p.crouched && !p.flying) p.vy = P.jump;
   if (!p.flying) p.vy = Math.max(-30, p.vy - P.gravity*dt);
   if (wet && !p.flying && p.y < 0) {   // swim: hold Jump to rise, let go to sink
     p.vy = i.jump ? (p.y < -1.6 ? 3.5 : 0) : Math.max(-1.5, Math.min(0, p.vy)-4*dt); p.slide = 0; }
   if (p.y < -2.6) { p.stamina = Math.max(0, p.stamina-30*dt); if (!p.stamina) p.health = Math.max(0, p.health-12*dt); }
-  const airBoost = p.flightMode === 'aura-burst' ? P.burst : 1;
-  const speed = p.crouched ? P.crouch : !p.grounded ? P.fly*(p.air||1)*airBoost : p.running ? P.sprint : P.walk*(p.mult||1);
+  const isBurst = p.flightMode.endsWith('-burst');
+  const airBoost = isBurst ? P.burst : 1;
+  const speed = p.flying ? P.fly*airBoost : p.crouched ? P.crouch : !p.grounded ? P.fly*(p.air||1) : p.running ? P.sprint : P.walk*(p.mult||1);
   const s = Math.sin(p.yaw), c = Math.cos(p.yaw);
   const fast = 8 + (P.slideSpeed-8)*p.slide/P.slideTime;
   const drag = wet && p.y < 0 ? .5 : 1;
-  const vx = p.slide ? p.sx*fast : (i.mx*c - i.mz*s)*k*speed*drag;
-  const vz = p.slide ? p.sz*fast : (-i.mx*s - i.mz*c)*k*speed*drag;
+  let vx = p.slide ? p.sx*fast : (i.mx*c - i.mz*s)*k*speed*drag;
+  let vz = p.slide ? p.sz*fast : (-i.mx*s - i.mz*c)*k*speed*drag;
+  // A double-tap Burst moves forward even when the thumbstick is neutral.
+  if (isBurst && len <= .2) { vx = -s*P.burstForward; vz = -c*P.burstForward; }
   let mx = vx, mz = vz;
   if (p.leap > 0) { p.leap -= dt; mx = -s*24; mz = -c*24; }   // Predator Step
   const n = 4, t = dt/n;

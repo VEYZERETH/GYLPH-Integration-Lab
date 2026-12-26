@@ -1,0 +1,18 @@
+GYLPH v0.22.0 — FLIGHT AND EQUIPMENT UPDATE
+
+IMPLEMENTED
+- Real altitude hold for Aura and Jetpack flight. Holding Fly with no movement input selects Hover rather than accelerating upward continuously.
+- Steering with the movement stick selects Cruise.
+- Double-tapping Fly within 420 ms triggers a 0.72-second Burst. Burst has a forward launch even when the movement stick is neutral.
+- Six distinct procedural rig poses: Aura Hover, Aura Cruise, Aura Burst, Jetpack Hover, Jetpack Cruise, Jetpack Burst.
+- Hover poses keep the legs mostly hanging and include small procedural balance motion.
+- Aura Hover/Cruise/Burst have separate energy visuals; Jetpack flight has a visible back-mounted pack and nozzle flame, with stronger Burst flame.
+- Jetpack pickup is placed directly in front of the starting position, with a gold beacon and ring; pickup rendering works in Survival and Free Roam.
+- Dedicated Jetpack equipment card at the top of Inventory, with Equip/Unequip for the Back slot.
+- Fly button and on-screen flight status explain whether Aura or Jetpack is ready. Tapping Fly while owning but not equipping the Jetpack opens Inventory.
+- Service-worker cache version updated to 0.22.0.
+
+NOT CLAIMED / NOT INCLUDED
+- The six flight silhouettes are procedural joint poses layered over the existing GLB Idle/weapon clips. They are not newly authored, baked GLB animation clips.
+- Elemental flight (Lightning, Fire, Water, Wind) is not implemented. The current prototype has no elemental ability/class framework to route those abilities through; the old elemental pose key remains only a reserved placeholder.
+- No changes were made to the original GLB, the 78 existing clips, inventory data model/API, weapon systems, or martial-art movement abilities.
