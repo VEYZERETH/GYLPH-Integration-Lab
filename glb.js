@@ -44,13 +44,29 @@ function loadGLB(buf) {
     if (n === 4) { const l = Math.hypot(...out); for (let c = 0; c < 4; c++) out[c] /= l; }
     return out;
   };
-  // joint matrices for a clip at a time; inPlace removes sideways travel of the hips
-  const pose = (clip, time, inPlace) => {
-    const local = j.nodes.map(n => ({translation: n.translation||[0,0,0], rotation: n.rotation||[0,0,0,1], scale: n.scale||[1,1,1]}));
-    for (const tr of tracks(clip)) if (local[tr.node][tr.path]) local[tr.node][tr.path] = sample(tr, time);
+  const UPPER = /Spine|Chest|Neck|Head|Shoulder|UpperArm|LowerArm|Hand/;
+  const blank = () => j.nodes.map(n => ({translation:n.translation||[0,0,0], rotation:n.rotation||[0,0,0,1], scale:n.scale||[1,1,1]}));
+  const apply = (local, clip, time, only) => {
+    for (const tr of tracks(clip)) if (local[tr.node][tr.path] && (!only || only.test(j.nodes[tr.node].name))) local[tr.node][tr.path] = sample(tr, time);
+  };
+  const build = (x) => { const local = blank(); apply(local, x.clip, x.time);
+    if (x.upper) apply(local, x.upper.clip, x.upper.time, UPPER); return local; };
+  const names = Object.fromEntries(j.nodes.map((n,i) => [n.name, i]));
+  let world = [];
+  // joint matrices; options: upper = second clip for the upper body, from = pose to blend out of
+  const pose = (clip, time, inPlace, {upper, from} = {}) => {
+    const local = build({clip, time, upper});
+    if (from) {
+      const old = build(from);
+      local.forEach((l,i) => { for (const key of ['translation','rotation','scale']) {
+        const a = old[i][key], b = l[key], flip = key === 'rotation' && a.reduce((s,v,c) => s+v*b[c], 0) < 0 ? -1 : 1;
+        const out = b.map((v,c) => a[c]*(1-from.w) + v*from.w*flip);
+        if (key === 'rotation') { const n = Math.hypot(...out) || 1; out.forEach((v,c) => out[c] = v/n); }
+        l[key] = out; } });
+    }
     const hips = skin.joints[0];
     if (inPlace) local[hips].translation = [j.nodes[hips].translation[0], local[hips].translation[1], j.nodes[hips].translation[2]];
-    const world = [];
+    world = [];
     const walk = (i, parent) => {
       const l = local[i], own = j.nodes[i].matrix || trs(l.translation, l.rotation, l.scale);
       world[i] = parent ? M.mul(parent, own) : own;
@@ -61,8 +77,9 @@ function loadGLB(buf) {
     skin.joints.forEach((n,k) => out.set(M.mul(world[n], Array.from(bind.subarray(k*16, k*16+16))), k*16));
     return out;
   };
+  const bone = name => world[names[name]];
   const length = c => Math.max(...tracks(c).map(t => t.t[t.t.length-1]));
   const image = tex => { const im = j.images[j.textures[tex].source], v = j.bufferViews[im.bufferView];
     return new Blob([new Uint8Array(buf, bin+(v.byteOffset||0), v.byteLength)], {type: im.mimeType}); };
-  return {prims, clips, pose, length, image, bones: skin.joints.length};
+  return {prims, clips, pose, bone, length, image, bones: skin.joints.length};
 }

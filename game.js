@@ -604,8 +604,42 @@
       if (e.shot > 0) renderer.mesh(spark, M.mul(gun, at(0,0,-1.5)));
     }
   };
+  let skin = null, skinNote = 'loading new model…';
+  const loadSkin = () => SkinnedHero.load(renderer).then(h => { skin = h; skinNote = ''; })
+    .catch(e => { skin = null; skinNote = 'old model: ' + e.message; });
+  // the rigged character: choose clips from the game state, then put weapons in his hands
+  const drawRigged = (pitch, dt) => {
+    let gunAt = null;
+    const W = arms.knife ? BLADES[arms.blade] : GUNS[arms.i], riding = !!ride;
+    bodyYaw += Math.atan2(Math.sin(p.yaw-bodyYaw), Math.cos(p.yaw-bodyYaw))*(1-Math.exp(-16*dt));
+    let way = Math.atan2(-vel[0], -vel[1]) - bodyYaw; way = Math.atan2(Math.sin(way), Math.cos(way));
+    const speed = riding ? 0 : Math.hypot(...vel);
+    if (Math.abs(way) > 2) way -= Math.sign(way)*Math.PI;
+    hipYaw += ((speed > 1.5 && p.grounded ? Math.max(-1, Math.min(1, way)) : 0) - hipYaw)*(1-Math.exp(-10*dt));
+    const great = arms.knife && W.look === 'great', weapon = arms.tiger ? 'fist' : great ? 'great' : arms.knife ? 'blade' : 'gun';
+    skin.update({seated:riding, roll:p.roll||0, slide:p.slide, grounded:p.grounded, crouched:p.crouched, speed, landed, pitch, weapon,
+      fours: !!(fighter.feral || fighter.charge || fighter.charging), block:defenseState.blocking, parry:defenseState.parryTimer > 0,
+      great: meleeAction.active ? meleeAction.move : null, strike: arms.tiger && fighter.anim ? fighter.step : null,
+      progress: meleeAction.active ? meleeAction.elapsed/meleeAction.duration : 1-fighter.anim/.32,
+      swing: arms.swing*W.rate, reload: !arms.knife && arms.reload ? 1-arms.reload/W.reload : 0}, dt);
+    // legs turn towards the way you move when not attacking
+    const turnLegs = speed > 1.5 && !meleeAction.active && weapon !== 'gun' ? hipYaw : 0;
+    skin.place(p, bodyYaw + turnLegs + (fighter.spin ? fighter.spin*Math.PI*4 : 0));
+    if (fighter.rage > 0) { const beat = .5+.5*Math.sin(clock*14);
+      skin.draw(.3, .085+.025*beat, [1,.08,.04,1]); skin.draw(.7, .04, [1,.3,.15,1]); skin.draw(1, 0, [1,.12,.08,.22+.1*beat]); }
+    else skin.draw();
+    const blade = BLADES[arms.blade];
+    if (!arms.knife) { const u = skin.bone('UpperChest'); renderer.mesh(gunMesh[blade.name], swordBackMount(at(u[12], u[13]-.72, u[14], 0, bodyYaw), blade)); }
+    if (arms.tiger || riding) return null;
+    if (arms.knife) { gunAt = skin.held('Right'); if (blade.look === 'dual') renderer.mesh(gunMesh[blade.name], skin.held('Left')); }
+    else { const h = skin.held('Right'); gunAt = M.mul(at(h[12], h[13]+.08, h[14], 0, bodyYaw), at(0,0,0,pitch)); }
+    return gunAt;
+  };
   try { build(); buildArms(); } catch (e) { info.textContent = 'Graphics could not start: ' + e.message; return; }
   const p = newPlayer(), input = makeInput(canvas);
+  loadSkin();
+  $('model').checked = SETTINGS.model !== false;
+  $('model').onchange = e => { SETTINGS.model = e.target.checked; };
   const bindHoldControl=(selector,onDown,onUp)=>{
     const el=document.querySelector(selector);if(!el)return;
     const release=e=>{if(e)e.preventDefault();onUp();el.classList.remove('on');};
@@ -619,7 +653,7 @@
   window.addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyF'){defenseState.blockHeld=true;defenseState.perfectBlockTimer=.16;}if(e.code==='KeyG')startParry();});
   window.addEventListener('keyup',e=>{if(e.code==='KeyF'){defenseState.blockHeld=false;defenseState.perfectBlockTimer=0;}});
   canvas.addEventListener('webglcontextlost', e => e.preventDefault());
-  canvas.addEventListener('webglcontextrestored', () => { build(); buildArms(); });
+  canvas.addEventListener('webglcontextrestored', () => { skin = null; build(); buildArms(); loadSkin(); });
   $('full').onclick = () => {
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen().catch(() => {});
@@ -717,7 +751,9 @@
     lastEye = eye;
     renderer.mesh(land);
     let gunAt = null;
-    if (input.third && !near && ride && ride.type === 'bike')
+    const rigged = skin && SETTINGS.model !== false && input.third && !near && (!ride || ride.type === 'bike');
+    if (rigged) gunAt = drawRigged(pitch, dt);
+    else if (input.third && !near && ride && ride.type === 'bike')
       drawPerson(renderer, hero, {...p, y:p.y+.15, grounded:false}, {...pose, hl:1.4, kl:-1.3, hr:1.4, kr:-1.3, al:1.2, ar:1.2, el:.4, er:.4, lean:-.3}, 0, 0);
     else if (input.third && !near && !ride) {
       const o = {...pose}, W = arms.knife ? BLADES[arms.blade] : GUNS[arms.i];
@@ -776,7 +812,7 @@
     if(combatStatus){combatStatus.hidden=!(fighter&&fighter.rage>0);combatStatus.textContent=(fighter&&fighter.rage>0)?'PRIMAL RAGE · PREDATOR MOMENTUM':'';}
     frames++;
     if (now-since > 500) {
-      info.textContent = areaAt(p.x,p.z) + ', ' + Math.round(frames*1000/(now-since)) + ' fps, v0.19.0' + (ride ? ', vehicle ' + Math.ceil(ride.hp) + '%' : '') + ', grenades ' + stock + (survival() ? '  |  ' + clockText(match.left) + '  |  Kills ' + match.kills : '');
+      info.textContent = areaAt(p.x,p.z) + ', ' + Math.round(frames*1000/(now-since)) + ' fps, v0.20.0' + (skinNote ? ', ' + skinNote : '') + (ride ? ', vehicle ' + Math.ceil(ride.hp) + '%' : '') + ', grenades ' + stock + (survival() ? '  |  ' + clockText(match.left) + '  |  Kills ' + match.kills : '');
       frames = 0; since = now;
     }
     requestAnimationFrame(loop);

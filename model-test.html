@@ -19,11 +19,11 @@ async function start() {
   const model = loadGLB(await res.arrayBuffer());
   const prog = gl.createProgram();
   gl.attachShader(prog, shader(gl.VERTEX_SHADER, `attribute vec3 p,n; attribute vec2 uv; attribute vec4 ji,w;
-    uniform mat4 vp; uniform mat4 bone[${model.bones}]; uniform float skin; varying vec2 t; varying float l;
+    uniform mat4 vp; uniform mat4 bone[${model.bones}]; uniform mediump float skin; varying vec2 t; varying float l;
     void main(){ mat4 m=bone[int(ji.x)]*w.x+bone[int(ji.y)]*w.y+bone[int(ji.z)]*w.z+bone[int(ji.w)]*w.w;
       vec4 q=skin>.5?m*vec4(p,1.):vec4(p,1.); vec3 nn=skin>.5?normalize(mat3(m)*n):n;
       t=uv; l=.6+.5*max(dot(nn,normalize(vec3(.4,.8,.5))),0.); gl_Position=vp*q; }`));
-  gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, `precision mediump float; uniform sampler2D tex; uniform float skin; varying vec2 t; varying float l;
+  gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, `precision mediump float; uniform sampler2D tex; uniform mediump float skin; varying vec2 t; varying float l;
     void main(){ gl_FragColor=skin>.5?vec4(texture2D(tex,t).rgb*l,1.):vec4(.8,.85,.9,1.); }`));
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw Error('This phone cannot skin the model: ' + gl.getProgramInfoLog(prog));

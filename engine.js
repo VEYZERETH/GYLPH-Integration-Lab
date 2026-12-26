@@ -72,7 +72,7 @@ class Renderer {
     add(gl.FRAGMENT_SHADER, `precision mediump float; varying vec3 col; varying float dist; uniform float fs; uniform float al;
       void main(){ float f=clamp((dist-fs)/420.,0.,1.);
       gl_FragColor=vec4(mix(col,vec3(.56,.816,.91),f),al); }`);
-    gl.linkProgram(prog); gl.useProgram(prog);
+    gl.linkProgram(prog); gl.useProgram(prog); this.prog = prog;
     this.attr = ['p','n','c'].map(n => gl.getAttribLocation(prog, n));
     this.uM = gl.getUniformLocation(prog, 'm');
     this.uF = gl.getUniformLocation(prog, 'fs');
@@ -97,7 +97,7 @@ class Renderer {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const fov = 2*Math.atan(Math.tan((w < h ? 1.15 : .95)/2)/zoom);
     this.vp = M.mul(M.perspective(fov, w/h, .3, 900), M.lookAt(eye, target));
-    gl.uniform1f(this.uF, fog);
+    gl.uniform1f(this.uF, fog); this.fog = fog;
   }
   // a buffer that is refilled every frame (for the flame aura)
   stream(mesh, buf = this.gl.createBuffer()) {
