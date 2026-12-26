@@ -1,29 +1,30 @@
-GYLPH INTEGRATION LAB v0.21.0 — AUTOMATED CHECK REPORT
+GYLPH CHARACTER RENDER FIX v0.21.1 — TEST REPORT
 
-SOURCE CHECK
-All seven replacement JavaScript files passed Node.js syntax checks:
-- inventory.js
-- logic.js
-- input.js
-- character.js
-- glb.js
-- game.js
-- sw.js
+SOURCE SYNTAX
+PASS: node --check game.js
+PASS: node --check character.js
+PASS: node --check glb.js
+PASS: node --check sw.js
 
-AUTOMATED BEHAVIOUR CHECKS — PASS
-- Jetpack acquisition rejects invalid acquisition sources.
-- Jetpack can be acquired as loot, equipped to the back slot, saved, and restored after reload.
-- Existing version-2 inventory data migrates to version 3 while preserving a valid previously equipped helmet and adding an empty back slot.
-- Aura Hover, Cruise, and Burst are selected from flight input state.
-- Aura flight does not burn or refill Jetpack fuel while airborne.
-- Jetpack flight burns the existing player fuel resource; the existing fuel constants are retained.
-- No flight source means no flight.
-- Existing p.leap / Predator Step movement timer still runs through the unchanged movement hook.
-- Double-tapping the existing Fly control within the configured window triggers a Burst that persists after pointer release.
-- All five flight-pose definitions alter the real GLB's 22-joint matrices, produce finite values, and are distinct from one another.
+MODEL INDEX COMPATIBILITY
+PASS: Parsed the actual GYLPH_Master_Character_v6.glb file.
+- 22 joints
+- 78 animation clips
+- 30,053 vertices
+- 149,898 indices
+- Original index accessor type: Uint32
+- Maximum index: 30,052
+- Patched runtime index type: Uint16
+- All index values preserved; maximum remains 30,052.
+
+RIG / ANIMATION REGRESSION CHECKS
+PASS: Core Idle, Walk, Sprint, Jump takeoff, Forward roll, Slide in, and five greatsword clips are present.
+PASS: Aura Hover, Aura Cruise, Aura Burst, Jetpack, and Elemental procedural poses each produce 352 finite joint-matrix values (22 joints × 16 values).
+
+RENDERING BEHAVIOUR
+PASS: Source check confirms third-person GLB and fallback draw paths no longer both depend on the camera-near flag.
+PASS: GLB draw exceptions set the skin to null and leave the fallback rig eligible to render on the next animation frame.
+PASS: First-person mode still suppresses the third-person body.
 
 VISUAL QA LIMITATION
-A headless Chromium screenshot attempt was blocked because WebGL/ANGLE could not initialize in this execution environment. Therefore, the Jetpack's final on-character placement, exhaust appearance, and in-motion silhouette have not been visually approved here. Please use the Free Roam checks in README-PHONE-UPLOAD.txt on the actual game page.
-
-SCOPE LIMITATION
-The Elemental Flight pose is a rig-pose hook only. This patch does not implement Guild profiles, Fire/Water/Lightning/Wind flight mechanics, or their individual energy rules. The currently wired profile is Veyzereth.
+A real phone/browser WebGL session is not available in this execution environment. The patch passes source syntax, GLB parsing, index-preservation, and pose-data tests, but the final on-device appearance still needs to be confirmed after upload. No claim of visual verification is made.

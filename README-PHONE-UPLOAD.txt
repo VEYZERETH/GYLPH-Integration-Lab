@@ -1,47 +1,36 @@
-GYLPH INTEGRATION LAB — v0.21.0
-PHONE UPLOAD INSTRUCTIONS
+GYLPH INTEGRATION LAB — CHARACTER RENDER FIX v0.21.1
+PHONE UPLOAD GUIDE
 
-This archive contains SEVEN actual replacement JavaScript files from the live Integration Lab source, plus these notes. It does not contain an installer script.
+This ZIP contains FOUR actual replacement JavaScript files.
 
-UPLOAD THESE SEVEN FILES ONLY:
-  inventory.js
-  logic.js
-  input.js
-  character.js
+UPLOAD THESE FOUR FILES ONLY:
   glb.js
+  character.js
   game.js
   sw.js
 
 WHERE THEY GO:
-Upload all seven files to the ROOT of:
+Upload the four files to the ROOT of:
   https://github.com/VEYZERETH/GYLPH-Integration-Lab
 
-The root is the same level where index.html and game.js are already located. Keep the filenames exactly as shown. These files replace the existing files with the same names.
+The root is the same level where index.html, game.js, and character.js are already located. Replace the existing files with the same names. Keep the filenames exactly as shown.
 
 PHONE WORKFLOW:
 1. Download and extract this ZIP on your phone.
-2. Open the GYLPH-Integration-Lab repository on GitHub.
+2. Open the repository on GitHub.
 3. Choose Add file → Upload files.
-4. Select the SEVEN .js files listed above from the extracted folder.
+4. Select the FOUR .js files listed above from the extracted folder.
 5. Commit the changes to the main branch.
 
-Do NOT upload this README, PATCH-MANIFEST, or TEST-REPORT. They are reference notes only. There is no PowerShell command, local Git command, or installer to run.
+Do NOT upload this README, PATCH-MANIFEST, or TEST-REPORT. They are reference notes only. Do not upload the ZIP itself into the repository.
 
 AFTER UPLOAD:
-Open https://veyzereth.github.io/GYLPH-Integration-Lab/ and refresh/reopen the game so the 0.21.0 service-worker cache is activated.
+Open the game at:
+  https://veyzereth.github.io/GYLPH-Integration-Lab/
 
-TEST IN FREE ROAM:
-1. Start Free Roam. A small gold-trimmed Jetpack pickup is placed a short distance from the spawn point if the profile does not already own one.
-2. Walk into the pickup to acquire it.
-3. Open Inventory → Equipment and choose “Equip to back”. The pack should appear on the rigged character's back.
-4. With Aura inactive, hold the existing Fly button. Jetpack flight should use the player's fuel bar.
-5. Activate Aura with the existing Aura control. While Aura is active, hold Fly: the character should use Aura flight, and Jetpack fuel should not drain.
-6. While Aura flight is active, stand still to see Hover, move to see Cruise, and double-tap Fly within about 320 ms to trigger a short Burst.
-7. Open Inventory again and use “Unequip Jetpack” to remove the back-mounted equipment.
+Close the old game tab/app page and reopen the link so the v0.21.1 service-worker cache can activate. The small status line at the top should show "v0.21.1" and then "GLB character ready" when the new model has finished loading. If the GLB renderer encounters a JavaScript drawing error, the message will say that it is using the fallback rig instead of leaving the player invisible.
 
-IMPORTANT SCOPE NOTES:
-- Aura energy and Jetpack fuel remain separate resources.
-- The existing martial-art leap movement hook is preserved; martial movement was not replaced by flight.
-- The five rig-pose layers are Aura Hover, Aura Cruise, Aura Burst, Jetpack Flight, and an Elemental Flight pose hook.
-- The current Integration Lab profile is Veyzereth. The Elemental pose hook is not a complete Guild/elemental flight system; elemental profile selection, elemental abilities, and their individual resource rules are not present in this build.
-- The five poses are procedural additive rig poses over existing GLB clips, not newly authored animation clips. Their transforms pass automated skeleton checks, but visual alignment still needs the in-game check above.
+EXPECTED FIXES:
+- The current character's 32-bit index buffer is safely converted to 16-bit because every index fits. This avoids requiring the optional OES_element_index_uint extension on mobile WebGL 1 devices.
+- Third-person camera collision no longer suppresses both the GLB character and the fallback character. First-person mode still hides the body intentionally.
+- A JavaScript error while updating/drawing the GLB rig switches back to the fallback rig on the next frame.

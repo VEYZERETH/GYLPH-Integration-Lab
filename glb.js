@@ -15,10 +15,20 @@ function loadGLB(buf) {
     }
     return out;
   };
+  // Some mobile WebGL 1 GPUs do not support 32-bit element indices.
+  // This character has fewer than 65,536 vertices, so preserve every index
+  // while converting a compatible Uint32 index buffer to Uint16.
+  const readIndices = i => {
+    const data = read(i);
+    if (!(data instanceof Uint32Array)) return data;
+    let max = 0;
+    for (let k = 0; k < data.length; k++) if (data[k] > max) max = data[k];
+    return max <= 65535 ? new Uint16Array(data) : data;
+  };
   const prims = j.meshes[0].primitives.map(p => ({
     pos: read(p.attributes.POSITION), uv: read(p.attributes.TEXCOORD_0), nor: read(p.attributes.NORMAL),
     joints: new Float32Array(read(p.attributes.JOINTS_0)), weights: read(p.attributes.WEIGHTS_0),
-    index: read(p.indices), material: j.materials[p.material] }));
+    index: readIndices(p.indices), material: j.materials[p.material] }));
   const skin = j.skins[0], bind = read(skin.inverseBindMatrices);
   const clips = j.animations.map(a => ({name: a.name, raw: a, tracks: null}));
   const tracks = c => c.tracks || (c.tracks = c.raw.channels.map(ch => {

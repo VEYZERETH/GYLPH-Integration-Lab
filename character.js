@@ -96,7 +96,9 @@ class SkinnedHero {
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
     const u = n => gl.getUniformLocation(prog, n);
     this.u = {m:u('m'), bone:u('bone[0]'), grow:u('grow'), tint:u('tint'), al:u('al'), fs:u('fs')};
-    gl.getExtension('OES_element_index_uint');
+    const needsUint32 = this.model.prims.some(pr => pr.index instanceof Uint32Array);
+    if (needsUint32 && !gl.getExtension('OES_element_index_uint'))
+      throw new Error('device does not support 32-bit model indices');
     const buffer = (data, target = gl.ARRAY_BUFFER) => { const b = gl.createBuffer(); gl.bindBuffer(target, b); gl.bufferData(target, data, gl.STATIC_DRAW); return b; };
     this.parts = [];
     for (const pr of this.model.prims) {

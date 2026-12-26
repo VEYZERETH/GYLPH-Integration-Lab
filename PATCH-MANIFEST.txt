@@ -1,20 +1,21 @@
-GYLPH INTEGRATION LAB — PATCH MANIFEST v0.21.0
+GYLPH INTEGRATION LAB — PATCH MANIFEST v0.21.1
 
-BASE SOURCE
+BASE
 Repository: VEYZERETH/GYLPH-Integration-Lab
-Base deployment source: GitHub Pages Actions artifact from commit
-04372b3847a93b59388b527cb3aec4041ef6e5b4
-Artifact created: 2026-12-26 17:03:49 UTC
+Base Pages artifact: 17932388317
+Base commit: f338bf4edcb875e28e7b57479cb36b9e85a2ea2a
 
-REPLACEMENT FILES (all in repository root)
-1. inventory.js — adds persistent back equipment slot, version-2 save migration, Jetpack acquisition/equip helpers.
-2. logic.js — separates Aura flight routing from Jetpack fuel usage; adds Hover/Cruise/Burst state, preserves existing leap hook.
-3. input.js — detects double-tap on the existing Fly control to initiate Burst.
-4. character.js — adds five additive flight-pose definitions and preserves pose layering during existing upper-body actions.
-5. glb.js — applies additive local joint rotations through the existing GLB pose/blend pipeline.
-6. game.js — adds Jetpack pickup, inventory equip/unequip UI, back-mounted procedural Jetpack mesh/exhaust, flight-source routing, and removes the old Aura fuel-refill workaround.
-7. sw.js — bumps the service-worker cache version to 0.21.0.
+REPLACEMENT FILES (repository root)
+1. glb.js
+   Converts 32-bit indices to 16-bit when the maximum index is <= 65,535. The current GLB has 30,053 vertices and a maximum index of 30,052, so the conversion is lossless and removes the optional 32-bit-index extension requirement for this character.
 
-NO OTHER PROJECT FILES ARE REQUIRED FOR THIS PATCH.
-The existing GYLPH_Master_Character_v6.glb is used as-is and is not included.
-The original tabletop-troopers repository is not modified.
+2. character.js
+   Checks for 32-bit index support only if a future model still requires it. If unsupported, model loading fails cleanly so the game can retain its fallback rig.
+
+3. game.js
+   Keeps the third-person character visible when the camera is forced close by an obstruction; first-person mode still hides the body. Catches JavaScript exceptions during GLB character drawing and switches to the fallback rig. Shows an explicit GLB-ready or fallback status in the HUD.
+
+4. sw.js
+   Bumps the cache version to 0.21.1 so the phone requests the repaired files.
+
+No other files are changed. The existing GYLPH_Master_Character_v6.glb is used as-is and is not included.
